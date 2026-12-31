@@ -4,38 +4,44 @@ TellCo is a mobile operator that is up for sale. This project checks what its ne
 an investor: who the customers are, how active they are, how well the network serves them, and whether poor
 service goes with customers not coming back.
 
-> **Status:** the TellCo file is not public and is not in this repository. The code is tested on made-up data with
-> the same structure and faults. The only findings about TellCo below come from statistics saved when the original
-> notebooks ran on the full file in May 2024.
+The analysis runs on the full challenge file: 150,000 sessions from 106,856 customer numbers. All results are in
+[reports/tellco/findings.md](reports/tellco/findings.md).
 
-## What we know about TellCo
+## Key findings
 
-**The app traffic looks randomly generated.** In all seven app columns with saved statistics, volumes are spread
-evenly from zero to a maximum. Real usage has many small sessions and a few huge ones. App rankings and "heaviest
-users" from this file therefore mean nothing.
+1. **The app traffic looks randomly generated.** In all 14 app columns, volumes are spread evenly from zero to a
+   maximum. Real usage has many small sessions and a few huge ones, so rankings of "top apps" and "heaviest users"
+   from this file mean nothing.
+2. **The most common device is a home router, not a phone.** Routers and hotspots are 11.7% of customers. They have
+   longer delays than phones (72 ms against 41 ms) and came back four times as often (36% against 9%). Mixed
+   together, they make the network look far more important than it is.
+3. **The phone customers with the worst delays came back less often:** 4.4%, against 9 to 10% for all others. With
+   similar usage, their odds of returning were 42% lower. Delay below about 100 ms made no visible difference. This
+   is an association from a few days of data, not proof of cause.
+4. **The file covers one week, not a month.** Every session ended between 24 and 30 April 2019. It cannot show
+   growth or churn.
+5. **It cannot say whether TellCo is worth buying.** It has no revenue, prices or costs.
 
-![Quartiles of TellCo app volumes against random numbers](reports/figures/original_app_spread.png)
+![Quartiles of TellCo app volumes against random numbers](reports/tellco/figures/app_spread.png)
 
-**The file cannot say whether TellCo is worth buying.** It has no revenue, prices or costs. It covers about 150,000
-sessions from 106,856 customers, mostly in April 2019.
+## Recommendations
 
-**Other faults change the results if you miss them.** The download total leaves out one app category, a column
-labelled milliseconds holds seconds, and some "customers" are modems. The [data audit](docs/data_audit.md) has the
-evidence.
-
-**Recommendation to an investor:** do not price TellCo on this file. Ask for billing data (revenue and margin per
-customer), at least 12 months of activity to measure churn, and an explanation of how the app volumes were made.
+- **Investor:** do not price TellCo on this file. Ask for revenue and margin per customer, at least 12 months of
+  activity, and an explanation of how the app volumes were made.
+- **Network team:** start with phone customers whose delay is above about 100 ms, and check on a second period
+  whether they really leave more often.
+- **Marketing:** treat router and phone customers as separate segments. Apple and Samsung make 84% of the phones.
 
 ## Questions and methods
 
 | Question | For | Method |
 | --- | --- | --- |
-| Can the data be trusted? | Investor | Seven automatic checks, each with a stated consequence |
-| Which handsets do customers use? | Marketing | Each customer's main handset, counted per person |
+| Can the data be trusted? | Investor | Eight automatic checks, each with a stated consequence |
+| Which devices do customers use? | Marketing | Each customer's main device, with routers kept apart from phones |
 | How engaged are customers? | Marketing | K-means groups, chosen by quality and repeatability |
-| Who should the network team help first? | Network team | Engagement and experience scores, split into four segments |
-| Does the network differ by handset? | Network team | Medians with 95% ranges, Kruskal-Wallis test and effect size |
-| Do better-served customers come back? | Investor | Past usage predicts later sessions, with and without network data |
+| Who should the network team help first? | Network team | Activity and delay, compared with customers on the same kind of device |
+| Does the network differ by phone model? | Network team | Medians with 95% ranges, Kruskal-Wallis test and effect size |
+| Do better-served customers come back? | Investor | Predict later sessions with and without network data, then compare the slowest fifth of phones |
 | What must be true to justify a price? | Investor | Break-even calculator using only the investor's assumptions |
 
 Success means every step runs from one command, faults are found before analysis, and no result claims more than
@@ -60,6 +66,7 @@ flowchart LR
 - **Privacy:** SIM and device numbers are never loaded. Phone numbers are replaced with codes that need a secret to
   recreate. Shared results hold totals only.
 - **App traffic is scored only if it passes the check.** Otherwise engagement uses sessions and connected time.
+- **Delay is the only network score.** Average speed and resent data mostly show how much a customer downloads.
 - **No leakage:** the repeat-use model sees only sessions that ended before the split date. Every customer is
   scored by a model that was not trained on them.
 - **Made-up data stays labelled** in the data, the charts, the report and the dashboard.
@@ -73,7 +80,7 @@ git clone https://github.com/abigiyaayele/Telecom-Profit-Analysis.git
 cd Telecom-Profit-Analysis
 make setup
 make demo        # whole workflow on made-up data, results in outputs/demo
-make dashboard   # http://localhost:8501
+make dashboard   # published TellCo results on http://localhost:8501
 ```
 
 With the TellCo file ([how to prepare it](data/README.md)):
@@ -81,6 +88,9 @@ With the TellCo file ([how to prepare it](data/README.md)):
 ```bash
 make pipeline DATA=data/tellco.csv        # results in outputs/tellco
 ```
+
+To see your own results instead, start the dashboard after `make pipeline`, or set `TELLCO_RESULTS` to a results
+folder such as `outputs/demo`.
 
 To read from PostgreSQL, set `DATABASE_URL` as shown in [.env.example](.env.example):
 
@@ -92,7 +102,7 @@ export DATABASE_URL=postgresql+psycopg://USER:PASSWORD@localhost:5432/DBNAME
 Set `TELLCO_ID_SALT` too if customer codes must stay the same between runs. Settings are in
 [configs/default.yaml](configs/default.yaml); pass your own copy with `--config`.
 
-With Docker, which shows the demo:
+With Docker:
 
 ```bash
 docker build -t tellco .
@@ -113,16 +123,16 @@ How likely are two customers to return? This uses the demo model.
 
 ```console
 $ cat people.csv
-sessions,hours,days_since_last,rtt_dl,speed_dl,resent_dl
-5,80,1,30,900,
-1,2,12,,40,
+sessions,hours,days_since_last,is_router,rtt_dl,speed_dl,resent_dl
+5,80,1,1,30,900,
+1,2,12,0,,40,
 $ .venv/bin/tellco predict outputs/demo/customers/repeat_use.joblib people.csv
-sessions,hours,days_since_last,rtt_dl,speed_dl,resent_dl,chance_of_return
-5,80,1,30.0,900,,0.7923
-1,2,12,,40,,0.4751
+sessions,hours,days_since_last,is_router,rtt_dl,speed_dl,resent_dl,chance_of_return
+5,80,1,1,30.0,900,,0.9687
+1,2,12,0,,40,,0.4779
 ```
 
-![Dashboard showing made-up demo data](reports/figures/dashboard_demo.png)
+![Dashboard with the TellCo results](reports/figures/dashboard.png)
 
 ## Tests
 
@@ -131,7 +141,7 @@ make lint
 make test
 ```
 
-The 64 tests cover loading, cleaning, each quality check, scoring, the model, the report, the dashboard and the
+The 69 tests cover loading, cleaning, each quality check, scoring, the model, the report, the dashboard and the
 command line. Some plant a known effect and check that it is found; one checks that no effect is reported when there
 is none. The PostgreSQL test needs `TEST_DATABASE_URL` and is skipped without it. GitHub Actions runs everything on
 each pull request with Python 3.12 and 3.13, including PostgreSQL and the Docker image.
@@ -149,20 +159,21 @@ app/dashboard.py     interactive results and price calculator
 configs/             settings
 data/                your copy of the file (ignored by git)
 docs/data_audit.md   evidence about the original data and method changes
-reports/             saved statistics from the original run, and charts
+reports/tellco/      findings, charts and tables from the TellCo file (totals only)
+reports/             statistics saved in the 2024 notebooks, and a dashboard image
 src/tellco/          loading, checks, cleaning, analysis, report and command line
 tests/
 ```
 
 ## Limitations
 
-- The full analysis has not been run on the TellCo file since the rebuild.
-- About a month of data can show repeat use, not churn or growth.
+- One week of data can show repeat use, not churn or growth.
+- The file seems cut in two ways: by end date, and at 150,000 rows. Customers who returned late may be missed.
+- The slow-phone result was found by exploring this file. It needs a second period to confirm it.
 - The satisfaction score is a proxy built from usage and network quality. No customer was asked.
-- Low speed can mean a poor network or a customer who needed little data.
 - Links between the network and repeat use are associations, not proof of cause.
 
-**Next steps:** run the full file, then add billing data so that profit per segment can be measured.
+**Next steps:** repeat the analysis on another period, and add billing data so that profit per segment can be measured.
 
 ## Author
 
