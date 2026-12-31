@@ -34,7 +34,10 @@ def test_postgresql_round_trip(source):
     url = os.environ["TEST_DATABASE_URL"]
     source.to_sql("tellco_test", create_engine(url), index=False, if_exists="replace")
     loaded = read_database(url, "tellco_test")
-    pd.testing.assert_frame_equal(loaded, standardise(source), check_dtype=False)
+    # PostgreSQL may return the rows in another order, but cleaning must give the same result
+    pd.testing.assert_frame_equal(
+        clean(loaded, "salt").sessions, clean(standardise(source), "salt").sessions
+    )
 
 
 def test_identifiers_are_never_loaded(source):
@@ -100,6 +103,11 @@ def test_every_dropped_row_is_counted(raw):
     assert result.dropped["no start or end time"] == 1
     assert result.dropped["exact copy of another row"] == 3
     assert result.dropped["not a personal mobile number"] > 0
+
+
+def test_row_order_does_not_matter(raw):
+    shuffled = raw.sample(frac=1, random_state=1)
+    pd.testing.assert_frame_equal(clean(shuffled, "a").sessions, clean(raw, "a").sessions)
 
 
 def test_download_includes_other(sessions):
