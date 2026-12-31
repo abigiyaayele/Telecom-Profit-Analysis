@@ -1,0 +1,11 @@
+handset,customers,speed_dl,speed_dl_low,speed_dl_high,rtt_dl,rtt_dl_low,rtt_dl_high
+Apple iPhone 6S (A1688),6759,52.0,51.0,53.0,36.5,36.0,37.0
+Apple iPhone 6 (A1586),6260,59.0,56.5,60.0,39.0,38.0,39.0
+Apple iPhone 7 (A1778),4699,60.0,60.0,62.0,42.0,42.0,43.0
+Apple iPhone Se (A1723),3754,53.0,51.0,54.0,37.0,36.0,37.256249999999994
+Apple iPhone 8 (A1905),3543,58.0,56.0,60.0,39.0,38.5,40.0
+Samsung Galaxy S8 (Sm-G950F),3245,65.0,63.0,67.01249999999999,46.0,45.0,48.0
+Apple iPhone Xr (A2105),3072,55.0,54.0,56.0,39.0,38.5,40.0
+Samsung Galaxy J5 (Sm-J530),2748,29.0,24.0,33.0,38.0,37.0,39.0
+Samsung Galaxy A5 Sm-A520F,2708,56.0,54.0,58.0,44.0,42.0,45.0
+Apple iPhone X (A1901),2649,60.0,59.0,61.0,40.0,39.0,41.0

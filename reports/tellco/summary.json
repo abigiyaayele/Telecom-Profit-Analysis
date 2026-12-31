@@ -1,0 +1,80 @@
+{
+  "synthetic": false,
+  "sessions": 148932,
+  "customers": 106853,
+  "first_day": "2019-04-04",
+  "last_day": "2019-04-30",
+  "dropped": {
+    "no start or end time": 1,
+    "ends before it starts": 0,
+    "exact copy of another row": 0,
+    "no phone number": 1065,
+    "not a personal mobile number": 3
+  },
+  "app_volumes_usable": false,
+  "checks": [
+    {
+      "name": "Empty rows",
+      "problem": true,
+      "finding": "1 with no start or end time",
+      "action": "Dropped"
+    },
+    {
+      "name": "Duration unit",
+      "problem": true,
+      "finding": "\"Dur. (ms)\" is in seconds; \"Dur. (ms).1\" is in milliseconds",
+      "action": "Duration is calculated from the start and end times"
+    },
+    {
+      "name": "Period covered",
+      "problem": true,
+      "finding": "Sessions start from 04 April to 29 April 2019, but all of them end between 24 April and 30 April 2019",
+      "action": "Earlier sessions are missing unless they were very long, so growth is not measured"
+    },
+    {
+      "name": "Traffic totals",
+      "problem": true,
+      "finding": "Download total equals the sum of all apps in 0.0% of sessions, and the sum without \"Other\" in 100.0%; Upload total equals the sum of all apps in 100.0% of sessions, and the sum without \"Other\" in 0.0%",
+      "action": "Totals are recalculated"
+    },
+    {
+      "name": "Customer numbers",
+      "problem": true,
+      "finding": "1,066 sessions have no phone number and 3 have one that is not a personal mobile number",
+      "action": "Dropped, because they cannot be linked to a person's behaviour"
+    },
+    {
+      "name": "Missing network measurements",
+      "problem": true,
+      "finding": "Delay is missing in 18.6% of sessions and resent data in 58.8%",
+      "action": "Left empty instead of filled with the average, which outliers distort"
+    },
+    {
+      "name": "Counter limit",
+      "problem": true,
+      "finding": "Largest resent volume is 4,294,425,570 bytes; a 32-bit counter stops at 4,294,967,296",
+      "action": "Ranks and medians are used, which very large values do not affect"
+    },
+    {
+      "name": "App volumes",
+      "problem": true,
+      "finding": "14 of 14 app columns are spread evenly from zero to their maximum, as random numbers are and real usage is not",
+      "action": "App volumes are described but not used to score or group customers"
+    }
+  ],
+  "engagement_groups": 4,
+  "engagement_groups_stable": true,
+  "repeat_use": {
+    "split": "2019-04-26 08:51:00.873500",
+    "customers": 33816,
+    "return_rate": 0.14507925242488762,
+    "network_gain": 0.0007456614656474736,
+    "network_gain_low": -0.00037325776478271675,
+    "network_gain_high": 0.0017509086275955931,
+    "slow_phones": {
+      "odds_ratio": 0.5778551915569673,
+      "low": 0.5112231136349173,
+      "high": 0.6688644489027514
+    }
+  }
+}
