@@ -106,7 +106,7 @@ Among the most common phones, the model explains 1.6% of the variation in delay 
 
 ## Do customers with a better network come back?
 
-33,816 customers had finished a session by 26 April 2019, and 14.5% of them started another one later. Adding network quality does not clearly improve the overall prediction. Once past usage and the kind of device are known, it changes the AUC by +0.001 (95% range -0.000 to +0.002).
+33,816 customers had finished a session by 26 April 2019, and 14.5% of them started another one later. Adding network quality makes no practical difference to the overall prediction. Once past usage and the kind of device are known, it changes the AUC by +0.001 (95% range +0.000 to +0.002).
 
 | device | customers | came back |
 | --- | --- | --- |
@@ -119,13 +119,13 @@ Among the most common phones, the model explains 1.6% of the variation in delay 
 | Logistic, usage only | 0.700 | 0.221 | 0.1178 |
 | Logistic, usage and device | 0.766 | 0.342 | 0.1087 |
 | Logistic, usage, device and network | 0.767 | 0.341 | 0.1087 |
-| Boosted trees, everything | 0.770 | 0.353 | 0.1079 |
+| Boosted trees, everything | 0.769 | 0.347 | 0.1081 |
 
-**The worst-served phone customers came back less often.** Against customers with similar time connected, days since the last session and number of sessions, the slowest fifth had 0.58 times the odds of returning (95% range 0.51 to 0.67). This comparison is exploratory, so confirm it on another period before acting on it.
+**The worst-served phone customers came back less often.** Against customers with similar time connected, days since the last session and number of sessions, the slowest fifth had 0.58 times the odds of returning (95% range 0.50 to 0.64). This comparison is exploratory, so confirm it on another period before acting on it.
 
 | phones by delay, fifth | customers | shortest delay (ms) | longest delay (ms) | came back |
 | --- | --- | --- | --- | --- |
-| 1 | 4,717 | 9 | 32 | 10.0% |
+| 1 | 4,717 | 9 | 32 | 10.1% |
 | 2 | 4,717 | 32 | 41 | 10.0% |
 | 3 | 4,716 | 41 | 53 | 9.4% |
 | 4 | 4,717 | 53 | 97 | 9.5% |

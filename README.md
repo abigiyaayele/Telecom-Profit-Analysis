@@ -141,7 +141,7 @@ make lint
 make test
 ```
 
-The 69 tests cover loading, cleaning, each quality check, scoring, the model, the report, the dashboard and the
+The 70 tests cover loading, cleaning, each quality check, scoring, the model, the report, the dashboard and the
 command line. Some plant a known effect and check that it is found; one checks that no effect is reported when there
 is none. The PostgreSQL test needs `TEST_DATABASE_URL` and is skipped without it. GitHub Actions runs everything on
 each pull request with Python 3.12 and 3.13, including PostgreSQL and the Docker image.

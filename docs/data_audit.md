@@ -44,10 +44,10 @@ So rankings of apps, "top users by traffic" and groups built on traffic do not d
 
 The first run on the real file suggested that network quality clearly helps to predict who comes back: it raised
 the AUC by 0.033. That was mostly the routers. They have longer delays, higher speeds and far more repeat sessions
-than phones. Once the model knows the kind of device, the gain falls to 0.001 (95% range -0.000 to +0.002).
+than phones. Once the model knows the kind of device, the gain falls to 0.001 (95% range 0.000 to 0.002).
 
 One narrower pattern remains. The slowest fifth of phone customers, with delays of 97 ms or more, came back less
-often than customers with similar usage (odds ratio 0.58, 95% range 0.51 to 0.67). Moving the split date gives the
+often than customers with similar usage (odds ratio 0.58, 95% range 0.50 to 0.64). Moving the split date gives the
 same direction: 0.53 with 35% of sessions before the split, and 0.79 with 65%. The size is uncertain, and the
 pattern was found by exploring this file.
 
