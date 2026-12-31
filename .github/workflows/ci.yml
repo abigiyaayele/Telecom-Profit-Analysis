@@ -38,3 +38,13 @@ jobs:
       - run: make demo
       - name: The committed evidence chart can be rebuilt
         run: make audit
+
+  docker:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker build -t tellco .
+      - run: docker run -d --name tellco -p 8501:8501 tellco
+      - name: Wait for the dashboard to answer
+        run: curl --fail --retry 30 --retry-delay 2 --retry-all-errors http://localhost:8501/_stcore/health
