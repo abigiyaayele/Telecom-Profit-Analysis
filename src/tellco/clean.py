@@ -79,6 +79,8 @@ def clean(raw: pd.DataFrame, salt: str | None = None) -> CleanResult:
     if frame.empty:
         raise ValueError(f"No usable sessions are left after cleaning: {dropped}")
 
+    # Databases return rows in any order, which would change ties, folds and starting points
+    frame = frame.sort_values(["start", "end", "phone", "youtube_dl"])
     frame = frame.assign(
         customer=customer_code(frame["phone"], salt),
         # Recalculated, because the source's download total leaves out "Other"
