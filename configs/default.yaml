@@ -1,0 +1,20 @@
+# Settings for `tellco run`. Every key is optional; unknown keys are rejected.
+random_state: 0
+
+top_n: 10                    # rows in the handset and manufacturer tables
+min_customers_per_handset: 100  # smaller groups are left out of the handset comparison
+
+# Clustering: the number of groups is chosen from this range
+min_clusters: 2
+max_clusters: 6
+silhouette_sample: 5000      # customers used to score each choice
+stability_runs: 5            # refits on random halves of the customers
+min_stability: 0.8           # agreement (adjusted Rand index) a choice needs
+
+# App volumes closer than this to a perfectly even spread are treated as generated.
+# The distance is a Kolmogorov-Smirnov statistic: 0 is a perfect match, 1 is none.
+max_uniform_distance: 0.02
+
+# Repeat-use model
+split_quantile: 0.5          # share of sessions that fall in the first period
+folds: 5
