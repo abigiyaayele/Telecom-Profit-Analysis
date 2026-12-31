@@ -1,0 +1,38 @@
+{
+  "source": "Outputs saved in the May 2024 notebooks (commit adf4c6b), run on the full TellCo file",
+  "sessions": 150000,
+  "empty_rows": 1,
+  "customers": 106856,
+  "sessions_with_phone_number": 148935,
+  "missing_percent": {
+    "Avg RTT DL (ms)": 18.6,
+    "TCP DL Retrans. Vol (Bytes)": 58.8,
+    "TCP UL Retrans. Vol (Bytes)": 64.4,
+    "HTTP DL (Bytes)": 54.3,
+    "Handset Type": 0.4,
+    "MSISDN/Number": 0.7
+  },
+  "app_volumes": {
+    "Youtube UL (Bytes)": {"mean": 11009410, "std": 6345423, "min": 105, "q25": 5517965, "q50": 11013450, "q75": 16515560, "max": 22011960},
+    "Netflix DL (Bytes)": {"mean": 11626850, "std": 6725218, "min": 42, "q25": 5777156, "q50": 11642220, "q75": 17470480, "max": 23259190},
+    "Netflix UL (Bytes)": {"mean": 11001750, "std": 6359490, "min": 35, "q25": 5475981, "q50": 10996380, "q75": 16507270, "max": 22011960},
+    "Gaming DL (Bytes)": {"mean": 422044700, "std": 243967500, "min": 2516, "q25": 210473300, "q50": 423408100, "q75": 633174200, "max": 843441900},
+    "Gaming UL (Bytes)": {"mean": 8288398, "std": 4782700, "min": 59, "q25": 4128476, "q50": 8291208, "q75": 12431620, "max": 16558790},
+    "Other DL (Bytes)": {"mean": 421100500, "std": 243205000, "min": 3290, "q25": 210186900, "q50": 421803000, "q75": 631691800, "max": 843442500},
+    "Other UL (Bytes)": {"mean": 8264799, "std": 4769004, "min": 148, "q25": 4145943, "q50": 8267071, "q75": 12384150, "max": 16558820}
+  },
+  "example_sessions": [
+    {"start": "2019-04-04 12:01", "end": "2019-04-25 14:35", "dur_ms_column": 1823652, "gaming_dl": 278082303, "other_dl": 171744450, "total_dl": 308879636},
+    {"start": "2019-04-09 13:04", "end": "2019-04-25 08:15", "dur_ms_column": 1365104, "gaming_dl": 608750074, "other_dl": 526904238, "total_dl": 653384965},
+    {"start": "2019-04-09 17:42", "end": "2019-04-25 11:58", "dur_ms_column": 1361762, "gaming_dl": 229584621, "other_dl": 410692588, "total_dl": 279807335},
+    {"start": "2019-04-10 00:31", "end": "2019-04-25 07:36", "dur_ms_column": 1321509, "gaming_dl": 799538153, "other_dl": 749039933, "total_dl": 846028530},
+    {"start": "2019-04-12 20:10", "end": "2019-04-25 10:40", "dur_ms_column": 1089009, "gaming_dl": 527707248, "other_dl": 550709500, "total_dl": 569138589}
+  ],
+  "correlations": {"total_dl_vs_total_ul": -0.001895, "duration_vs_total_dl": 0.000768, "duration_vs_total_ul": -0.001019},
+  "max_tcp_dl_retransmission_bytes": 4294426000,
+  "max_total_dl_bytes": 902969600,
+  "max_phone_number": 882397100000000,
+  "median_session_seconds": 86399,
+  "median_dl_kbps": 63,
+  "median_rtt_dl_ms": 45
+}
