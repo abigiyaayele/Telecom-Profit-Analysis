@@ -41,13 +41,14 @@ def _table(frame: pd.DataFrame, formats: dict[str, str]) -> str:
 
 def _repeat_use_text(result: RepeatUse) -> str:
     low, high = result.network_gain_low, result.network_gain_high
-    if low > 0:
-        size = "clearly" if result.network_gain >= SMALL_GAIN else "only slightly"
-        verdict = f"Adding network quality {size} improves the prediction of who comes back."
+    if low > -SMALL_GAIN and high < SMALL_GAIN:
+        verdict = "Adding network quality makes no practical difference to the overall prediction."
+    elif low > 0:
+        verdict = "Adding network quality improves the prediction of who comes back."
     elif high < 0:
         verdict = "Adding network quality made the prediction worse."
     else:
-        verdict = "Adding network quality does not clearly improve the overall prediction."
+        verdict = "It is not clear whether network quality improves the overall prediction."
     return (
         f"{result.customers:,} customers had finished a session by {result.split:%d %B %Y}, and "
         f"{result.return_rate:.1%} of them started another one later. {verdict} Once past "
