@@ -35,7 +35,11 @@ def make_sessions(
     delay = rng.lognormal(np.log(45), 0.6, customers)
     z = (np.log(delay) - np.log(45)) / 0.6
     rate = rng.gamma(1.2, 1.0, customers) * np.exp(-delay_effect * z)
-    count = 1 + rng.poisson(rate)
+    # Routers have longer delays and return more often. That is not caused by the network, and the
+    # analysis must not say it is.
+    router = rng.random(customers) < 0.15
+    delay = np.where(router, delay * 1.8, delay)
+    count = 1 + rng.poisson(np.where(router, rate + 2.5, rate))
     owner = np.repeat(np.arange(customers), count)
     n = len(owner)
 
@@ -62,7 +66,9 @@ def make_sessions(
             "resent_dl": np.round(rng.lognormal(np.log(5e5), 3, n)).clip(max=2**32 - 1),
             "resent_ul": np.round(rng.lognormal(np.log(2e4), 2, n)),
             "maker": maker[owner],
-            "handset": [f"{maker[i]} model {model[i]}" for i in owner],
+            "handset": [
+                f"{maker[i]} {'Router' if router[i] else 'model'} {model[i]}" for i in owner
+            ],
         }
     )
     for app in APPS:

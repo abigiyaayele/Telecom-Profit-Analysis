@@ -45,5 +45,11 @@ NUMBER_COLUMNS = {
 
 SOURCE_COLUMNS = {**TEXT_COLUMNS, **NUMBER_COLUMNS}
 
+# Home routers, mobile hotspots and modems behave differently from phones, so they are kept apart.
+# The Huawei codes are the B-series home routers and the E5-series routers and hotspots.
+ROUTER_HANDSETS = r"^Huawei (?:B\d{3}|E5\d{3})|\brouter\b"
+ROUTER_MAKERS = r"D-Link|TP-Link|Netgear|Zyxel|Quectel|Sierra Wireless|Simcom|Telit|Gemalto"
+ROUTER, PHONE, UNKNOWN = "router", "phone", "unknown"
+
 # Added by the generator in synthetic.py, so made-up data is recognised wherever it is loaded from.
 SYNTHETIC_MARKER = "Synthetic"

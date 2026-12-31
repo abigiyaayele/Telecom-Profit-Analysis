@@ -2,7 +2,7 @@
 
 import pandas as pd
 
-from tellco.schema import APPS
+from tellco.schema import APPS, PHONE
 
 
 def _counts(names: pd.Series, top_n: int) -> pd.DataFrame:
@@ -11,11 +11,26 @@ def _counts(names: pd.Series, top_n: int) -> pd.DataFrame:
     return table.head(top_n).rename_axis(names.name).reset_index()
 
 
+def devices(customers: pd.DataFrame) -> pd.DataFrame:
+    table = customers.groupby("device").agg(
+        customers=("sessions", "size"),
+        sessions=("sessions", "mean"),
+        hours=("hours", "median"),
+        rtt_dl=("rtt_dl", "median"),
+        speed_dl=("speed_dl", "median"),
+    )
+    table.insert(1, "share", table["customers"] / len(customers))
+    return table.sort_values("customers", ascending=False).reset_index()
+
+
 def top_makers(customers: pd.DataFrame, top_n: int) -> pd.DataFrame:
+    """Phones only. The most common device in the TellCo file is a home router."""
+    customers = customers[customers["device"] == PHONE]
     return _counts(customers["maker"].dropna(), top_n)
 
 
 def top_handsets(customers: pd.DataFrame, top_n: int) -> pd.DataFrame:
+    customers = customers[customers["device"] == PHONE]
     return _counts(customers["handset"].dropna(), top_n)
 
 

@@ -9,7 +9,15 @@ from dataclasses import dataclass
 import numpy as np
 import pandas as pd
 
-from tellco.schema import APP_DL, APP_UL
+from tellco.schema import (
+    APP_DL,
+    APP_UL,
+    PHONE,
+    ROUTER,
+    ROUTER_HANDSETS,
+    ROUTER_MAKERS,
+    UNKNOWN,
+)
 
 log = logging.getLogger(__name__)
 
@@ -88,9 +96,11 @@ def clean(raw: pd.DataFrame, salt: str | None = None) -> CleanResult:
         upload=frame[APP_UL].sum(axis=1),
         # A round trip cannot take no time, so zero means it was not measured
         rtt_dl=frame["rtt_dl"].replace(0, np.nan),
-        maker=_known(frame["maker"]),
+        maker=_one_spelling(_known(frame["maker"])),
         handset=_known(frame["handset"]),
     ).drop(columns=["phone", "dur_ms_column", "dur_ms_1_column", "total_dl", "total_ul"])
+
+    frame["device"] = device_kind(frame["maker"], frame["handset"])
 
     log.info("Kept %s sessions, dropped %s", f"{len(frame):,}", dropped)
     return CleanResult(frame.reset_index(drop=True), dropped)
@@ -99,3 +109,19 @@ def clean(raw: pd.DataFrame, salt: str | None = None) -> CleanResult:
 def _known(names: pd.Series) -> pd.Series:
     names = names.astype("string").str.strip()
     return names.mask(names.str.lower().isin(["undefined", ""])).astype(object)
+
+
+def _one_spelling(names: pd.Series) -> pd.Series:
+    """Use the most common spelling where names differ only in capitals, such as ASUSTeK."""
+    key = names.str.lower()
+    common = names.groupby(key).agg(lambda group: group.value_counts().index[0])
+    return key.map(common)
+
+
+def device_kind(maker: pd.Series, handset: pd.Series) -> pd.Series:
+    """Phones (including tablets), routers (including hotspots and modems), or unknown."""
+    router = handset.str.contains(ROUTER_HANDSETS, case=False, na=False) | maker.str.contains(
+        ROUTER_MAKERS, case=False, na=False
+    )
+    kind = pd.Series(np.where(router, ROUTER, PHONE), index=handset.index, dtype=object)
+    return kind.where(handset.notna(), UNKNOWN)

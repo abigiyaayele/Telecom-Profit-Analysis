@@ -17,7 +17,7 @@ st.set_page_config(page_title="TellCo customer analysis", layout="wide")
 
 def results_folder() -> Path | None:
     chosen = os.environ.get("TELLCO_RESULTS")
-    options = [Path(chosen)] if chosen else [Path("outputs/tellco"), Path("outputs/demo")]
+    options = [Path(chosen)] if chosen else [Path("outputs/tellco"), Path("reports/tellco")]
     return next((path for path in options if (path / "summary.json").exists()), None)
 
 
@@ -43,7 +43,7 @@ def bars(names: pd.Series, values: pd.Series, labels: list[str]) -> go.Figure:
 st.title("TellCo customer analysis")
 folder = results_folder()
 if folder is None:
-    st.info("No results yet. Run `make demo`, or `tellco run data/tellco.csv` with the real data.")
+    st.info("No results yet. Run `make pipeline` or `make demo` first.")
     st.stop()
 
 summary = json.loads((folder / "summary.json").read_text())
@@ -66,18 +66,22 @@ with customers_tab:
     right.metric("Sessions", f"{summary['sessions']:,}")
     st.caption(f"Sessions from {summary['first_day']} to {summary['last_day']}")
 
-    st.subheader("Engagement and network experience")
+    st.subheader("Activity and network delay")
     segments = table("segments")
     labels = [
         f"{n:,} ({share:.0%})"
         for n, share in zip(segments["customers"], segments["share"], strict=True)
     ]
     st.plotly_chart(bars(segments["segment"], segments["customers"], labels), width="stretch")
-    st.caption("Groups are split at the median scores, so they are relative to other customers.")
+    st.caption("Split at the median, compared with customers on the same kind of device.")
     with st.expander("Show as a table"):
         st.dataframe(segments, hide_index=True)
 
-    st.subheader("Handset makers")
+    st.subheader("Devices")
+    st.dataframe(table("devices"), hide_index=True)
+    st.caption("Routers include hotspots and modems. The charts below cover phones only.")
+
+    st.subheader("Phone makers")
     makers = table("makers")
     st.plotly_chart(
         bars(makers["maker"], makers["share"], [f"{share:.1%}" for share in makers["share"]]),
@@ -88,7 +92,7 @@ with customers_tab:
     st.dataframe(handsets.drop(columns="maker"), hide_index=True)
 
 with network_tab:
-    st.subheader("Do customers with a better network come back?")
+    st.subheader("Does network quality tell us who comes back?")
     repeat_use = summary["repeat_use"]
     if repeat_use is None:
         st.info("There were too few returning customers to analyse this.")
@@ -99,14 +103,25 @@ with network_tab:
         right.metric("AUC gained from network data", f"{repeat_use['network_gain']:+.3f}")
         st.caption(
             f"95% range: {low:+.3f} to {high:+.3f}. A range that includes zero means no clear "
-            "gain. This is an association, not proof of cause."
+            "gain once past usage and the kind of device are known. This is an association, "
+            "not proof of cause."
         )
+        st.dataframe(table("repeat_use_by_device"), hide_index=True)
         st.dataframe(table("repeat_use_scores"), hide_index=True)
+        slow = repeat_use["slow_phones"]
+        if slow:
+            st.markdown("**Phone customers, from the shortest to the longest delay**")
+            st.dataframe(table("repeat_use_by_delay"), hide_index=True)
+            st.caption(
+                f"The slowest fifth had {slow['odds_ratio']:.2f} times the odds of returning "
+                f"(95% range {slow['low']:.2f} to {slow['high']:.2f}), compared with customers "
+                "with similar usage. Exploratory: confirm it on another period."
+            )
 
-    st.subheader("Delay on the most common handsets")
+    st.subheader("Delay on the most common phones")
     network = table("handset_network")
     if network.empty:
-        st.info("No handset has enough customers to compare.")
+        st.info("No phone model has enough customers to compare.")
     else:
         network = network.sort_values("rtt_dl")
         dots = go.Figure(

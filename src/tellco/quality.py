@@ -26,6 +26,7 @@ class Check:
 class QualityReport:
     checks: list[Check]
     uniform_distance: dict[str, float]
+    app_spread: pd.DataFrame
     generated_columns: list[str]
 
     @property
@@ -39,6 +40,14 @@ def uniform_distance(values: pd.Series) -> float:
     if values.empty or values.max() <= 0:
         return 1.0
     return float(stats.kstest(values, stats.uniform(0, values.max()).cdf).statistic)
+
+
+def app_spread(raw: pd.DataFrame) -> pd.DataFrame:
+    """Quartiles of each app column as a share of its maximum; random numbers give 25, 50, 75%."""
+    volumes = raw[[*APP_DL, *APP_UL]]
+    quartiles = volumes.quantile([0.25, 0.5, 0.75]).T / volumes.max().to_numpy()[:, None]
+    quartiles.columns = ["q25", "q50", "q75"]
+    return quartiles.rename_axis("column").reset_index()
 
 
 def _share(mask: pd.Series) -> float:
@@ -78,6 +87,21 @@ def _check_duration(raw: pd.DataFrame) -> Check:
         unit != "milliseconds",
         f'"Dur. (ms)" is in {unit}; "Dur. (ms).1" is in {_duration_unit(raw, "dur_ms_1_column")}',
         "Duration is calculated from the start and end times",
+    )
+
+
+def _check_period(raw: pd.DataFrame) -> Check:
+    start = parse_time(raw["start"], raw["start_ms"])
+    end = parse_time(raw["end"], raw["end_ms"])
+    cut = bool(end.min() - start.min() > pd.Timedelta(days=1))
+    return Check(
+        "Period covered",
+        cut,
+        f"Sessions start from {start.min():%d %B} to {start.max():%d %B %Y}, but all of them end "
+        f"between {end.min():%d %B} and {end.max():%d %B %Y}",
+        "Earlier sessions are missing unless they were very long, so growth is not measured"
+        if cut
+        else "None needed",
     )
 
 
@@ -137,6 +161,7 @@ def check_quality(raw: pd.DataFrame, config: Config) -> QualityReport:
     checks: list[Callable[[pd.DataFrame], Check]] = [
         _check_empty,
         _check_duration,
+        _check_period,
         _check_totals,
         _check_phone,
         _check_missing_network,
@@ -151,4 +176,6 @@ def check_quality(raw: pd.DataFrame, config: Config) -> QualityReport:
         if generated
         else "Total traffic is used to score customers",
     )
-    return QualityReport([*(check(raw) for check in checks), uniform], distance, generated)
+    return QualityReport(
+        [*(check(raw) for check in checks), uniform], distance, app_spread(raw), generated
+    )
