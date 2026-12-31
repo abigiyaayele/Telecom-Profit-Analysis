@@ -57,6 +57,8 @@ def run(
         repeat_use, repeat_use_error = None, str(error)
 
     tables = {
+        "app_spread": quality.app_spread,
+        "devices": overview.devices(customers),
         "makers": overview.top_makers(customers, config.top_n),
         "handsets": overview.top_handsets(customers, config.top_n),
         "handsets_by_maker": overview.top_handsets_by_maker(customers),
@@ -70,7 +72,13 @@ def run(
         "handset_tests": handsets.tests,
     }
     if repeat_use:
-        tables |= {"repeat_use_scores": repeat_use.scores, "repeat_use_odds": repeat_use.odds}
+        tables |= {
+            "repeat_use_scores": repeat_use.scores,
+            "repeat_use_odds": repeat_use.odds,
+            "repeat_use_by_device": repeat_use.by_device,
+        }
+        if repeat_use.slow_phones:
+            tables["repeat_use_by_delay"] = repeat_use.slow_phones.table
 
     results: dict[str, Any] = {
         **tables,
@@ -91,7 +99,7 @@ def run(
         (output / folder).mkdir(parents=True)
     for name, table in tables.items():
         table.to_csv(output / "tables" / f"{name}.csv", index=False)
-    _draw(results, output / "figures", config, synthetic)
+    _draw(results, output / "figures", synthetic)
     save_scores(scores, database_url or f"sqlite:///{output / 'customers' / 'scores.db'}")
     if repeat_use:
         save_model(repeat_use, output / "customers" / "repeat_use.joblib", synthetic)
@@ -101,11 +109,8 @@ def run(
     return results
 
 
-def _draw(results: dict[str, Any], folder: Path, config: Config, synthetic: bool) -> None:
-    quality = results["quality"]
-    figures.app_spread(
-        quality.uniform_distance, config.max_uniform_distance, folder / "app_spread.png", synthetic
-    )
+def _draw(results: dict[str, Any], folder: Path, synthetic: bool) -> None:
+    figures.app_spread(results["app_spread"], folder / "app_spread.png", synthetic)
     figures.makers(results["makers"], folder / "makers.png", synthetic)
     figures.segments(results["segments"], folder / "segments.png", synthetic)
     if len(results["handset_tests"]):
@@ -116,6 +121,7 @@ def _draw(results: dict[str, Any], folder: Path, config: Config, synthetic: bool
 
 def _summary(results: dict[str, Any], synthetic: bool) -> dict[str, Any]:
     repeat_use = results["repeat_use"]
+    slow = repeat_use.slow_phones if repeat_use else None
     return {
         "synthetic": synthetic,
         "sessions": results["sessions"],
@@ -134,6 +140,13 @@ def _summary(results: dict[str, Any], synthetic: bool) -> dict[str, Any]:
             "network_gain": repeat_use.network_gain,
             "network_gain_low": repeat_use.network_gain_low,
             "network_gain_high": repeat_use.network_gain_high,
+            "slow_phones": {
+                "odds_ratio": slow.odds_ratio,
+                "low": slow.low,
+                "high": slow.high,
+            }
+            if slow
+            else None,
         }
         if repeat_use
         else None,

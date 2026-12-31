@@ -6,7 +6,14 @@ import pandas as pd
 import pytest
 from sqlalchemy import create_engine
 
-from tellco.clean import clean, customer_code, is_mobile_number, parse_time
+from tellco.clean import (
+    _one_spelling,
+    clean,
+    customer_code,
+    device_kind,
+    is_mobile_number,
+    parse_time,
+)
 from tellco.load import SchemaError, read_database, read_file, standardise
 from tellco.schema import APP_DL
 
@@ -92,6 +99,25 @@ def test_duration_matches_a_real_session():
 def test_machine_and_foreign_numbers_are_not_personal():
     phones = pd.Series([33_664_962_239, 33_760_627_129, 33_145_000_000, 882_397_100_000_000])
     assert is_mobile_number(phones).tolist() == [True, True, False, False]
+
+
+def test_routers_are_told_apart_from_phones():
+    names = {
+        ("Huawei", "Huawei B528S-23A"): "router",
+        ("Huawei", "Huawei E5180"): "router",
+        ("Asustek", "Asustek Wireless-Ac1200 Lte Router"): "router",
+        ("TP-Link Technologies Co Ltd", "Tp-Link M7350"): "router",
+        ("Huawei", "Huawei P20 Lite Huawei Nova 3E"): "phone",
+        ("Apple", "Apple iPhone 7 (A1778)"): "phone",
+        (None, None): "unknown",
+    }
+    maker, handset = (pd.Series(part, dtype=object) for part in zip(*names, strict=True))
+    assert device_kind(maker, handset).tolist() == list(names.values())
+
+
+def test_maker_spelling_is_unified():
+    names = pd.Series(["Asustek", "ASUSTeK", "Asustek", None, "LG"], dtype=object)
+    assert _one_spelling(names).fillna("-").tolist() == ["Asustek"] * 3 + ["-", "LG"]
 
 
 def test_every_dropped_row_is_counted(raw):

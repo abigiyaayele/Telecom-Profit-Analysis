@@ -7,11 +7,13 @@ import pytest
 
 from tellco.config import Config, load_config
 from tellco.load import standardise
-from tellco.original_run import largest_gap, spread
-from tellco.quality import check_quality, uniform_distance
+from tellco.quality import app_spread, check_quality, uniform_distance
+from tellco.schema import APPS, SOURCE_COLUMNS
 from tellco.synthetic import make_sessions
 
-STATISTICS = Path(__file__).parents[1] / "reports" / "original_run_statistics.json"
+ROOT = Path(__file__).parents[1]
+STATISTICS = ROOT / "reports" / "original_run_statistics.json"
+REAL_RESULTS = ROOT / "reports" / "tellco"
 
 
 def _problems(report) -> dict[str, bool]:
@@ -32,13 +34,7 @@ def test_finds_the_faults_of_the_real_file(raw):
 
 def test_clean_data_raises_no_alarm():
     raw = standardise(make_sessions(500, generated_apps=False)).iloc[:-4]
-    apps_dl = [
-        c
-        for c in raw
-        if c.endswith("_dl")
-        and c.split("_")[0]
-        in {"social", "google", "email", "youtube", "netflix", "gaming", "other"}
-    ]
+    apps_dl = [f"{app}_dl" for app in APPS]
     raw = raw.assign(
         total_dl=raw[apps_dl].sum(axis=1),
         dur_ms_column=raw["dur_ms_1_column"],
@@ -58,12 +54,35 @@ def test_uniform_distance_separates_random_from_real_usage():
     assert uniform_distance(pd.Series([np.nan, 0.0])) == 1
 
 
-def test_original_run_shows_generated_app_volumes():
-    """This is a result about the real file, from statistics saved in the 2024 notebooks."""
-    statistics = json.loads(STATISTICS.read_text())
-    table = spread(statistics)
-    assert len(table) == 7
-    assert largest_gap(table) < 0.003
+def test_even_spread_gives_even_quartiles(raw):
+    table = app_spread(raw).set_index("column")
+    assert len(table) == 14
+    assert (table - [0.25, 0.5, 0.75]).abs().max(axis=None) < 0.06
+
+
+def test_period_check_finds_a_file_cut_by_end_date(raw):
+    late = raw[raw["end"].str.slice(0, 5) >= "04/24"]
+    cut = {check.name: check for check in check_quality(late, Config()).checks}["Period covered"]
+    # Sessions in the made-up data last a day or two, so one long session is added
+    long = late.head(1).assign(start="04/02/2019 10:00")
+    report = check_quality(pd.concat([late, long]), Config())
+    found = {check.name: check for check in report.checks}["Period covered"]
+    assert found.problem
+    assert "02 April" in found.finding
+    assert cut.finding != found.finding
+
+
+def test_published_results_come_from_the_file_used_in_2024():
+    """The saved statistics and the new results must describe the same data."""
+    saved = json.loads(STATISTICS.read_text())
+    summary = json.loads((REAL_RESULTS / "summary.json").read_text())
+    assert summary["synthetic"] is False
+    assert summary["sessions"] + sum(summary["dropped"].values()) == saved["sessions"] + 1
+    table = pd.read_csv(REAL_RESULTS / "tables" / "app_spread.csv").set_index("column")
+    for name, values in saved["app_volumes"].items():
+        for quartile in ("q25", "q50", "q75"):
+            expected = values[quartile] / values["max"]
+            assert table.loc[SOURCE_COLUMNS[name], quartile] == pytest.approx(expected, abs=1e-4)
 
 
 def test_original_run_download_total_leaves_out_other():

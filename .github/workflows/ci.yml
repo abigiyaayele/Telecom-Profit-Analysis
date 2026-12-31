@@ -36,8 +36,6 @@ jobs:
       - run: make lint
       - run: make test
       - run: make demo
-      - name: The committed evidence chart can be rebuilt
-        run: make audit
 
   docker:
     runs-on: ubuntu-latest

@@ -1,4 +1,4 @@
-.PHONY: setup lint test demo pipeline dashboard audit
+.PHONY: setup lint test demo pipeline dashboard
 PYTHON ?= python3
 BIN = .venv/bin
 DATA ?= data/tellco.csv
@@ -21,9 +21,6 @@ demo:  ## Whole workflow on made-up data
 
 pipeline:  ## Whole workflow on the real file: make pipeline DATA=path/to/file.csv
 	$(BIN)/tellco run $(DATA)
-
-audit:  ## Redraw the evidence from the statistics saved in the original notebooks
-	$(BIN)/python -m tellco.original_run
 
 dashboard:
 	$(BIN)/streamlit run app/dashboard.py

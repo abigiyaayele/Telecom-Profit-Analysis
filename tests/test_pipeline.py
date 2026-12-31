@@ -52,10 +52,11 @@ def test_real_data_is_not_labelled_as_made_up(source, config, tmp_path):
     settings.write_text("max_clusters: 3\nstability_runs: 1\nmin_customers_per_handset: 9999\n")
     out = tmp_path / "out"
     assert main(["run", str(path), "--output", str(out), "--config", str(settings)]) == 0
+    assert pd.read_csv(out / "tables" / "handset_network.csv").empty
     findings = (out / "findings.md").read_text()
     assert "made-up" not in findings
     assert "Not analysed: Too few customers" in findings
-    assert "too few customers per handset" in findings
+    assert "too few customers per phone model" in findings
     assert json.loads((out / "summary.json").read_text())["synthetic"] is False
 
 
@@ -64,7 +65,7 @@ def test_demo_then_predict(tmp_path, capsys):
     assert main(["demo", "--customers", "400", "--output", str(out)]) == 0
     people = tmp_path / "people.csv"
     people.write_text(
-        "sessions,hours,days_since_last,rtt_dl,speed_dl,resent_dl\n5,80,1,30,900,\n1,2,12,,40,\n"
+        "sessions,hours,days_since_last,is_router,rtt_dl,speed_dl,resent_dl\n5,80,1,1,30,900,\n1,2,12,0,,40,\n"
     )
     capsys.readouterr()
     assert main(["predict", str(out / "customers" / "repeat_use.joblib"), str(people)]) == 0

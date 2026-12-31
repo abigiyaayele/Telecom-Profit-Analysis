@@ -9,7 +9,14 @@ from tellco.config import Config
 from tellco.customers import customer_table
 from tellco.handsets import compare_handsets
 from tellco.load import standardise
-from tellco.repeat_use import FEATURES, analyse_repeat_use, build_dataset, predict, save_model
+from tellco.repeat_use import (
+    BASELINE,
+    FEATURES,
+    analyse_repeat_use,
+    build_dataset,
+    predict,
+    save_model,
+)
 from tellco.scores import score_customers, segment_table
 from tellco.store import save_scores
 from tellco.synthetic import make_sessions
@@ -34,6 +41,7 @@ def test_main_handset_is_the_most_used():
             "customer": ["a", "a", "a", "b"],
             "handset": ["Old", "New", "New", None],
             "maker": ["M1", "M2", "M2", None],
+            "device": ["phone", "phone", "phone", "unknown"],
             "start": start,
             **dict.fromkeys(
                 ["hours", "download", "upload", "rtt_dl", "speed_dl", "resent_dl"], 1.0
@@ -42,6 +50,7 @@ def test_main_handset_is_the_most_used():
     )
     table = customer_table(sessions)
     assert table.loc["a", ["handset", "maker"]].tolist() == ["New", "M2"]
+    assert table["device"].tolist() == ["phone", "unknown"]
     assert pd.isna(table.loc["b", "handset"])
 
 
@@ -49,6 +58,9 @@ def test_overview_tables(sessions, customers):
     makers = overview.top_makers(customers, 10)
     assert makers["share"].sum() == pytest.approx(1)
     assert makers["customers"].is_monotonic_decreasing
+    phones = (customers["device"] == "phone").sum()
+    assert makers["customers"].sum() == phones < len(customers)
+    assert overview.devices(customers)["customers"].sum() == len(customers)
     by_maker = overview.top_handsets_by_maker(customers, makers=2, handsets=3)
     assert len(by_maker) == 6
     apps = overview.app_traffic(sessions)
@@ -87,21 +99,22 @@ def test_identical_customers_cannot_be_grouped(config):
         cluster(pd.DataFrame({"a": [1.0] * 10}), config)
 
 
-def test_scores_reward_low_delay_and_high_speed(customers):
+def test_scores_reward_low_delay_for_the_same_kind_of_device():
     table = pd.DataFrame(
         {
-            "sessions": [1, 5, 9],
-            "hours": [1.0, 5.0, 9.0],
-            "traffic": [9.0, 5.0, 1.0],
-            "rtt_dl": [20.0, 50.0, 90.0],
-            "speed_dl": [900.0, 500.0, 100.0],
-            "resent_dl": [10.0, np.nan, 90.0],
+            "sessions": [1, 5, 9, 9],
+            "hours": [1.0, 5.0, 9.0, 9.0],
+            "traffic": [9.0, 5.0, 1.0, 1.0],
+            "rtt_dl": [20.0, 50.0, 90.0, 95.0],
+            "device": ["phone", "phone", "phone", "router"],
         }
     )
     scores = score_customers(table, app_volumes_usable=False)
-    assert scores["experience"].is_monotonic_decreasing
+    assert scores["experience"].head(3).is_monotonic_decreasing
     assert scores["engagement"].is_monotonic_increasing
     assert scores.loc[2, "segment"].startswith("Fix first")
+    # The only router has the longest delay, but nothing comparable is faster
+    assert scores.loc[3, "segment"].startswith("Keep")
     # Traffic counts only when it can be trusted; here it runs the other way
     trusted = score_customers(table, app_volumes_usable=True)
     assert trusted.loc[2, "engagement"] < scores.loc[2, "engagement"]
@@ -124,7 +137,8 @@ def test_scores_stay_in_range_and_unmeasured_customers_get_none(customers):
 
 def test_handset_comparison_finds_a_planted_difference(customers, config):
     config = Config(min_customers_per_handset=20)
-    slow = customers["handset"] == customers["handset"].mode()[0]
+    phones = customers[customers["device"] == "phone"]
+    slow = customers["handset"] == phones["handset"].mode()[0]
     changed = customers.assign(rtt_dl=customers["rtt_dl"].where(~slow, customers["rtt_dl"] * 5))
 
     def effect(table):
@@ -148,11 +162,24 @@ def _sessions(delay_effect: float) -> pd.DataFrame:
 def test_repeat_use_detects_a_planted_network_effect_and_no_false_one(config):
     planted = analyse_repeat_use(_sessions(1.0), config)
     assert planted.network_gain_low > 0
+    assert planted.slow_phones.high < 1
     odds = planted.odds.set_index("feature")["odds_ratio"]
     assert odds["rtt_dl"] < 0.9
 
     nothing = analyse_repeat_use(_sessions(0.0), config)
     assert nothing.network_gain_low < 0 < nothing.network_gain_high
+    assert nothing.slow_phones.low < 1 < nothing.slow_phones.high
+
+
+def test_routers_do_not_make_the_network_look_important(config):
+    """Regression: routers have longer delays and return more, which first looked like a
+    network effect in the TellCo data."""
+    result = analyse_repeat_use(_sessions(0.0), config)
+    returned = result.by_device.set_index("device")["came_back"]
+    assert returned["Routers"] > returned["Phones and unknown devices"] + 0.1
+    auc = result.scores.set_index("model")["auc"]
+    assert auc[BASELINE] > auc["Logistic, usage only"] + 0.01
+    assert result.network_gain < 0.01
 
 
 def test_features_use_nothing_from_after_the_split(sessions, config):

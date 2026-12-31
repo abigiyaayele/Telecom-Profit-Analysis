@@ -13,7 +13,11 @@ from tellco.synthetic import make_sessions
 @pytest.fixture(scope="session")
 def config() -> Config:
     return Config(
-        stability_runs=2, silhouette_sample=500, max_clusters=4, max_uniform_distance=0.06
+        stability_runs=2,
+        silhouette_sample=500,
+        max_clusters=4,
+        max_uniform_distance=0.06,
+        min_customers_per_handset=20,
     )
 
 
